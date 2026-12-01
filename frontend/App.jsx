@@ -2,7 +2,7 @@
 const { useState, useEffect } = React;
 
 function App() {
-  const API_URL = "http://localhost:3000/students";
+  const API_URL = "https://week4-fullstack-student-management.onrender.com/students";
 
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState("");
@@ -193,6 +193,7 @@ function App() {
 
             <section className="panel">
               <h2>Recent Student Records</h2>
+
               {loading ? (
                 <p>Loading...</p>
               ) : (
@@ -204,6 +205,7 @@ function App() {
                       <th>Course</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {students.slice(-5).reverse().map(student => (
                       <tr key={student.id}>
@@ -212,6 +214,7 @@ function App() {
                         <td>{student.course || "—"}</td>
                       </tr>
                     ))}
+
                     {students.length === 0 && (
                       <tr><td colSpan="3">No students yet.</td></tr>
                     )}
@@ -229,26 +232,52 @@ function App() {
               <h2>{editingId ? "Edit Student" : "Add New Student"}</h2>
 
               <form className="student-form" onSubmit={handleSubmit}>
-                <input name="name" placeholder="Student Name"
-                  value={form.name} onChange={handleChange} required />
+                <input
+                  name="name"
+                  placeholder="Student Name"
+                  value={form.name}
+                  onChange={handleChange}
+                  required
+                />
 
-                <input name="email" type="email" placeholder="Email"
-                  value={form.email} onChange={handleChange} required />
+                <input
+                  name="email"
+                  type="email"
+                  placeholder="Email"
+                  value={form.email}
+                  onChange={handleChange}
+                  required
+                />
 
-                <input name="age" type="number" placeholder="Age"
-                  value={form.age} onChange={handleChange}
-                  min="1" max="120" />
+                <input
+                  name="age"
+                  type="number"
+                  placeholder="Age"
+                  value={form.age}
+                  onChange={handleChange}
+                  min="1"
+                  max="120"
+                />
 
-                <input name="course" placeholder="Course"
-                  value={form.course} onChange={handleChange} />
+                <input
+                  name="course"
+                  placeholder="Course"
+                  value={form.course}
+                  onChange={handleChange}
+                />
 
                 <button type="submit">
                   {editingId ? "Update Student" : "Add Student"}
                 </button>
 
                 {editingId && (
-                  <button type="button" className="secondary"
-                    onClick={resetForm}>Cancel</button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={resetForm}
+                  >
+                    Cancel
+                  </button>
                 )}
               </form>
             </section>
@@ -278,6 +307,7 @@ function App() {
                         <th>Actions</th>
                       </tr>
                     </thead>
+
                     <tbody>
                       {filteredStudents.map(student => (
                         <tr key={student.id}>
@@ -287,13 +317,23 @@ function App() {
                           <td>{student.age ?? "—"}</td>
                           <td>{student.course || "—"}</td>
                           <td>
-                            <button className="edit-btn"
-                              onClick={() => handleEdit(student)}>Edit</button>
-                            <button className="delete-btn"
-                              onClick={() => handleDelete(student.id)}>Delete</button>
+                            <button
+                              className="edit-btn"
+                              onClick={() => handleEdit(student)}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              className="delete-btn"
+                              onClick={() => handleDelete(student.id)}
+                            >
+                              Delete
+                            </button>
                           </td>
                         </tr>
                       ))}
+
                       {filteredStudents.length === 0 && (
                         <tr><td colSpan="6">No students found.</td></tr>
                       )}
@@ -309,18 +349,21 @@ function App() {
         {activePage === "About" && (
           <section className="panel about">
             <h2>About StudentHub</h2>
+
             <p>
               StudentHub is a full-stack student management application
               developed to manage student information efficiently.
             </p>
+
             <h3>Technology Stack</h3>
             <ul>
               <li>React.js – Frontend</li>
               <li>Node.js – Backend runtime</li>
               <li>Express.js – REST API</li>
-              <li>MySQL – Database</li>
+              <li>Neon PostgreSQL – Database</li>
               <li>JavaScript, HTML and CSS</li>
             </ul>
+
             <h3>Core Features</h3>
             <ul>
               <li>Create student records</li>
@@ -332,7 +375,9 @@ function App() {
           </section>
         )}
 
-        <footer>StudentHub © 2026 | Full Stack Student Management System</footer>
+        <footer>
+          StudentHub © 2026 | Full Stack Student Management System
+        </footer>
 
       </main>
     </div>

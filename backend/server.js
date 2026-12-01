@@ -1,8 +1,9 @@
 
+require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const db = require("./db");
-require("dotenv").config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -10,43 +11,51 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+// Home route
 app.get("/", (req, res) => {
     res.send("Week 4 Student Management API is running!");
 });
 
+// Test route
 app.get("/test", (req, res) => {
     res.send("TEST ROUTE WORKS!");
 });
 
-app.get("/students", (req, res) => {
-    console.log("GET /students request received");
-
-    db.query("SELECT * FROM students", (err, results) => {
-        if (err) {
-            console.error(err);
-            return res.status(500).json({ error: err.message });
-        }
-
-        console.log("Students fetched:", results.length);
-        res.json(results);
-    });
+// Get all students
+app.get("/students", async (req, res) => {
+    try {
+        const result = await db.query(
+            "SELECT * FROM students ORDER BY id"
+        );
+        res.json(result.rows);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.get("/students/:id", (req, res) => {
-    db.query(
-        "SELECT * FROM students WHERE id = ?",
-        [req.params.id],
-        (err, results) => {
-            if (err) return res.status(500).json({ error: err.message });
-            if (results.length === 0) {
-                return res.status(404).json({ message: "Student not found" });
-            }
-            res.json(results[0]);
+// Get one student
+app.get("/students/:id", async (req, res) => {
+    try {
+        const result = await db.query(
+            "SELECT * FROM students WHERE id = $1",
+            [req.params.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
         }
-    );
+
+        res.json(result.rows[0]);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.post("/students", (req, res) => {
+// Add a student
+app.post("/students", async (req, res) => {
     const { name, email, age, course } = req.body;
 
     if (!name || !email) {
@@ -55,44 +64,109 @@ app.post("/students", (req, res) => {
         });
     }
 
-    const sql = "INSERT INTO students (name, email, age, course) VALUES (?, ?, ?, ?)";
-
-    db.query(sql, [name, email, age || null, course || null], (err, result) => {
-        if (err) return res.status(500).json({ error: err.message });
+    try {
+        const result = await db.query(
+            `INSERT INTO students (name, email, age, course)
+             VALUES ($1, $2, $3, $4)
+             RETURNING *`,
+            [name, email, age || null, course || null]
+        );
 
         res.status(201).json({
             message: "Student added successfully!",
-            id: result.insertId
+            student: result.rows[0]
         });
-    });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.put("/students/:id", (req, res) => {
+// Update a student
+app.put("/students/:id", async (req, res) => {
     const { name, email, age, course } = req.body;
 
-    const sql = "UPDATE students SET name=?, email=?, age=?, course=? WHERE id=?";
+    if (!name || !email) {
+        return res.status(400).json({
+            message: "Name and email are required"
+        });
+    }
 
-    db.query(sql, [name, email, age || null, course || null, req.params.id],
-        (err, result) => {
-            if (err) return res.status(500).json({ error: err.message });
-            if (result.affectedRows === 0) {
-                return res.status(404).json({ message: "Student not found" });
-            }
-            res.json({ message: "Student updated successfully!" });
+    try {
+        const result = await db.query(
+            `UPDATE students
+             SET name = $1, email = $2, age = $3, course = $4
+             WHERE id = $5
+             RETURNING *`,
+            [
+                name,
+                email,
+                age || null,
+                course || null,
+                req.params.id
+            ]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
         }
-    );
+
+        res.json({
+            message: "Student updated successfully!",
+            student: result.rows[0]
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.delete("/students/:id", (req, res) => {
-    db.query("DELETE FROM students WHERE id=?", [req.params.id], (err, result) => {
-        if (err) return res.status(500).json({ error: err.message });
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ message: "Student not found" });
+// Delete a student
+app.delete("/students/:id", async (req, res) => {
+    try {
+        const result = await db.query(
+            "DELETE FROM students WHERE id = $1 RETURNING *",
+            [req.params.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "Student not found"
+            });
         }
-        res.json({ message: "Student deleted successfully!" });
-    });
+
+        res.json({
+            message: "Student deleted successfully!"
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 });
 
-app.listen(PORT, () => {
-    console.log(`Week 4 server running on http://localhost:${PORT}`);
-});
+// Create database table and start server
+async function startServer() {
+    try {
+        await db.query(`
+            CREATE TABLE IF NOT EXISTS students (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                email VARCHAR(100) UNIQUE NOT NULL,
+                age INTEGER,
+                course VARCHAR(100)
+            )
+        `);
+
+        console.log("Students table created successfully!");
+
+        app.listen(PORT, () => {
+            console.log(
+                `Week 4 server running on port ${PORT}`
+            );
+        });
+    } catch (err) {
+        console.error("Database setup failed:", err.message);
+        process.exit(1);
+    }
+}
+
+startServer();
